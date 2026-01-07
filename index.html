@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valda Hair Shop</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Configuración personalizada de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        fuchsia: {
+                            400: '#e879f9',
+                            500: '#d946ef',
+                            600: '#c026d3',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base */
+        body {
+            background-color: black;
+            color: #e5e7eb; /* gray-200 */
+            font-family: sans-serif;
+        }
+        
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #be185d; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #db2777; 
+        }
+
+        /* Utilidades de texto gradiente */
+        .gradient-text {
+            background: linear-gradient(to right, #ec4899, #d946ef, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(to right, #db2777, #c026d3, #9333ea);
+        }
+
+        /* Animaciones */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="selection:bg-pink-500 selection:text-white">
+
+    <!-- Contenedor Principal -->
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- El contenido se inyectará aquí con JavaScript -->
+    </div>
+
+    <!-- Lógica de la Aplicación -->
+    <script>
+        // --- DATOS ---
+        const products = [
+            { id: 1, name: "Mega Hair Liso Premium 60cm", price: 1200.00, category: "hair", image: "https://images.unsplash.com/photo-1562025281-34443191001e?auto=format&fit=crop&q=80&w=600", description: "Cabelo humano virgem selecionado, brilho intenso." },
+            { id: 2, name: "Mega Hair Ondulado Gold 50cm", price: 950.00, category: "hair", image: "https://images.unsplash.com/photo-1628153372864-16ce33550607?auto=format&fit=crop&q=80&w=600", description: "Ondas naturais e textura sedosa." },
+            { id: 3, name: "Kit Manutenção Pós-Mega", price: 150.00, category: "beauty", image: "https://images.unsplash.com/photo-1631729371254-42c2892f0e6e?auto=format&fit=crop&q=80&w=600", description: "Shampoo e condicionador especial para extensões." },
+            { id: 4, name: "Sérum Reparador de Pontas", price: 85.00, category: "beauty", image: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=600", description: "Óleo de argan puro para brilho extremo." },
+            { id: 5, name: "Chá Detox Slim Body", price: 65.00, category: "body", image: "https://images.unsplash.com/photo-1544367563-12123d832d34?auto=format&fit=crop&q=80&w=600", description: "Ajuda a reduzir medidas e desinchar." },
+            { id: 6, name: "Creme Redutor Termoativo", price: 120.00, category: "body", image: "https://images.unsplash.com/photo-1608248597279-f99d160bfbc8?auto=format&fit=crop&q=80&w=600", description: "Queimador de gordura localizado com cafeína." },
+            { id: 7, name: "Extensões Adesivas Invisíveis", price: 890.00, category: "hair", image: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?auto=format&fit=crop&q=80&w=600", description: "Fita adesiva ultrafina, imperceptível ao toque." },
+            { id: 8, name: "Máscara de Hidratação Profunda", price: 95.00, category: "beauty", image: "https://images.unsplash.com/photo-1556228720-19160d2d352c?auto=format&fit=crop&q=80&w=600", description: "Recupera a vitalidade do cabelo processado." },
+        ];
+
+        const courses = [
+            { id: 1, title: "Módulo 1: Introdução ao Mega Hair", duration: "15:00", active: true },
+            { id: 2, title: "Módulo 2: Seleção de Cabelo", duration: "22:30", active: false },
+            { id: 3, title: "Módulo 3: Técnica de Microcápsulas", duration: "45:00", active: false },
+            { id: 4, title: "Módulo 4: Manutenção e Retirada", duration: "30:00", active: false },
+        ];
+
+        // --- ESTADO ---
+        let state = {
+            view: 'home', // home, shop, courses, login, admin
+            cart: [],
+            isCartOpen: false,
+            isAdmin: false,
+            products: [...products],
+            courses: [...courses],
+            filter: 'all',
+            loginError: ''
+        };
+
+        // --- FUNCIONES DE LÓGICA ---
+
+        function render() {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                ${Navbar()}
+                ${CartModal()}
+                <main class="flex-grow fade-in">
+                    ${getMainContent()}
+                </main>
+                ${Footer()}
+            `;
+            lucide.createIcons();
+        }
+
+        function getMainContent() {
+            switch(state.view) {
+                case 'home':
+                    return `
+                        ${Hero()}
+                        ${HomeSections()}
+                    `;
+                case 'shop':
+                    return Shop();
+                case 'courses':
+                    return Courses();
+                case 'login':
+                    return Login();
+                case 'admin':
+                    return AdminPanel();
+                default:
+                    return Hero();
+            }
+        }
+
+        // --- ACCIONES ---
+
+        window.setView = (viewName) => {
+            state.view = viewName;
+            window.scrollTo(0, 0);
+            render();
+        };
+
+        window.toggleCart = () => {
+            state.isCartOpen = !state.isCartOpen;
+            render();
+        };
+
+        window.addToCart = (productId) => {
+            const product = state.products.find(p => p.id === productId);
+            const existingItem = state.cart.find(item => item.id === productId);
+            
+            if (existingItem) {
+                existingItem.qty += 1;
+            } else {
+                state.cart.push({ ...product, qty: 1 });
+            }
+            state.isCartOpen = true;
+            render();
+        };
+
+        window.removeFromCart = (productId) => {
+            state.cart = state.cart.filter(item => item.id !== productId);
+            render();
+        };
+
+        window.setFilter = (category) => {
+            state.filter = category;
+            render();
+        };
+
+        window.handleLogin = (event) => {
+            event.preventDefault();
+            const email = event.target.email.value;
+            const password = event.target.password.value;
+
+            if (email === 'lumixartificial@gmail.com' && password === '890921') {
+                state.isAdmin = true;
+                state.view = 'admin';
+                state.loginError = '';
+            } else {
+                state.loginError = 'Credenciais inválidas';
+            }
+            render();
+        };
+
+        window.handleLogout = () => {
+            state.isAdmin = false;
+            state.view = 'home';
+            render();
+        };
+
+        window.addProduct = (event) => {
+            event.preventDefault();
+            const name = event.target.name.value;
+            const price = parseFloat(event.target.price.value);
+            const category = event.target.category.value;
+
+            const newProduct = {
+                id: Date.now(),
+                name,
+                price,
+                category,
+                image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=600",
+                description: "Novo produto adicionado pelo admin"
+            };
+
+            state.products.unshift(newProduct);
+            render();
+        };
+
+        window.deleteProduct = (id) => {
+            state.products = state.products.filter(p => p.id !== id);
+            render();
+        };
+
+        // --- COMPONENTES (HTML STRINGS) ---
+
+        const Navbar = () => {
+            return `
+            <nav class="fixed w-full z-50 bg-black/90 backdrop-blur-md border-b border-pink-900/30">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="flex items-center justify-between h-20">
+                        <div class="flex items-center cursor-pointer group" onclick="setView('home')">
+                            <span class="text-2xl font-black tracking-tighter text-white group-hover:text-pink-100 transition-colors">VALDA</span>
+                            <span class="text-2xl font-black tracking-tighter gradient-text ml-2">HAIR SHOP</span>
+                        </div>
+                        
+                        <div class="hidden md:block">
+                            <div class="ml-10 flex items-baseline space-x-8">
+                                <button onclick="setView('home')" class="hover:text-pink-400 transition-colors ${state.view === 'home' ? 'text-pink-500' : 'text-gray-300'}">Início</button>
+                                <button onclick="setView('shop')" class="hover:text-pink-400 transition-colors ${state.view === 'shop' ? 'text-pink-500' : 'text-gray-300'}">Loja</button>
+                                <button onclick="setView('courses')" class="hover:text-pink-400 transition-colors ${state.view === 'courses' ? 'text-pink-500' : 'text-gray-300'}">Cursos</button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <button onclick="toggleCart()" class="relative p-2 text-gray-300 hover:text-white transition-transform hover:scale-110">
+                                <i data-lucide="shopping-bag" width="24" height="24"></i>
+                                ${state.cart.length > 0 ? `
+                                    <span class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-pink-600 rounded-full">
+                                        ${state.cart.length}
+                                    </span>
+                                ` : ''}
+                            </button>
+
+                            <button onclick="${state.isAdmin ? "setView('admin')" : "setView('login')"}" class="p-2 text-gray-300 hover:text-pink-500 transition-transform hover:scale-110">
+                                ${state.isAdmin 
+                                    ? '<i data-lucide="user" class="text-pink-500" width="24"></i>' 
+                                    : '<i data-lucide="lock" width="20"></i>'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+            `;
+        };
+
+        const Hero = () => {
+            return `
+            <div class="relative h-screen flex items-center justify-center overflow-hidden">
+                <div class="absolute inset-0 z-0">
+                    <img 
+                        src="https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&q=80&w=1920" 
+                        alt="Background" 
+                        class="w-full h-full object-cover opacity-50 filter brightness-75"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/20"></div>
+                </div>
+
+                <div class="relative z-10 text-center px-4 max-w-5xl mx-auto mt-16">
+                    <h1 class="text-5xl md:text-8xl font-black text-white mb-6 tracking-tight drop-shadow-2xl">
+                        VALDA <span class="gradient-text animate-pulse">HAIR SHOP</span>
+                    </h1>
+                    <p class="text-xl md:text-3xl text-gray-200 mb-10 font-light tracking-wide max-w-2xl mx-auto">
+                        Especialistas em Mega Hair e Cosmética de Luxo
+                    </p>
+                    <div class="flex flex-col md:flex-row gap-4 justify-center">
+                        <button 
+                            onclick="setView('shop')"
+                            class="group relative px-10 py-4 gradient-bg text-white font-bold uppercase tracking-widest hover:brightness-110 transition-all duration-300 shadow-[0_0_30px_rgba(236,72,153,0.4)] rounded-full"
+                        >
+                            Explorar Coleção
+                        </button>
+                        <button 
+                            onclick="setView('courses')"
+                            class="px-10 py-4 border border-white/30 backdrop-blur-sm text-white font-bold uppercase tracking-widest hover:bg-white/10 transition-all rounded-full"
+                        >
+                            Cursos
+                        </button>
+                    </div>
+                </div>
+            </div>
+            `;
+        };
+
+        const HomeSections = () => {
+            // Generar productos más vendidos dinámicamente
+            const bestSellers = state.products.slice(0, 4).map(p => `
+                <div onclick="setView('shop')" class="cursor-pointer group bg-black border border-gray-800 rounded-xl overflow-hidden hover:border-pink-500/50 transition-all duration-300">
+                    <div class="overflow-hidden h-64 relative">
+                        <img src="${p.image}" class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500" />
+                        <div class="absolute top-2 left-2 bg-pink-600 text-white text-xs font-bold px-2 py-1 rounded">HOT</div>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="text-white font-bold truncate">${p.name}</h4>
+                        <p class="text-pink-500 font-bold mt-1">R$ ${p.price.toFixed(2)}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            return `
+            <!-- Features Banner -->
+            <div class="bg-neutral-900 border-y border-pink-900/20 py-8">
+                <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                    <div class="flex flex-col items-center gap-2 group">
+                        <div class="p-4 bg-black rounded-full border border-pink-900/50 group-hover:border-pink-500 transition-colors">
+                            <i data-lucide="truck" width="28" class="text-pink-500"></i>
+                        </div>
+                        <h4 class="text-white font-bold text-lg">Envio Global</h4>
+                        <p class="text-gray-500 text-sm">Entrega em todo o mundo</p>
+                    </div>
+                    <div class="flex flex-col items-center gap-2 group">
+                        <div class="p-4 bg-black rounded-full border border-pink-900/50 group-hover:border-pink-500 transition-colors">
+                            <i data-lucide="shield-check" width="28" class="text-fuchsia-500"></i>
+                        </div>
+                        <h4 class="text-white font-bold text-lg">Cabelo 100% Humano</h4>
+                        <p class="text-gray-500 text-sm">Garantia de procedência</p>
+                    </div>
+                    <div class="flex flex-col items-center gap-2 group">
+                        <div class="p-4 bg-black rounded-full border border-pink-900/50 group-hover:border-pink-500 transition-colors">
+                            <i data-lucide="lock" width="28" class="text-purple-500"></i>
+                        </div>
+                        <h4 class="text-white font-bold text-lg">Compra Segura</h4>
+                        <p class="text-gray-500 text-sm">Pagamento criptografado</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories Grid -->
+            <div class="py-20 bg-black">
+                <div class="max-w-7xl mx-auto px-4">
+                    <h3 class="text-3xl md:text-5xl font-black text-white mb-12 text-center">
+                        Nossas Categorias <span class="text-pink-600">.</span>
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 h-[600px] md:h-[500px]">
+                        
+                        <div onclick="setView('shop')" class="relative group cursor-pointer overflow-hidden rounded-2xl h-full col-span-1 border border-gray-800">
+                            <img src="https://images.unsplash.com/photo-1628153372864-16ce33550607?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-70 group-hover:opacity-100" />
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent">
+                                <div class="absolute bottom-6 left-6">
+                                    <h4 class="text-3xl font-bold text-white mb-2">Cabelos</h4>
+                                    <span class="text-pink-400 flex items-center gap-2 text-sm font-bold uppercase tracking-wider group-hover:translate-x-2 transition-transform">Ver Produtos <i data-lucide="arrow-right" width="16"></i></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div onclick="setView('shop')" class="relative group cursor-pointer overflow-hidden rounded-2xl h-full col-span-1 border border-gray-800">
+                            <img src="https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-70 group-hover:opacity-100" />
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent">
+                                <div class="absolute bottom-6 left-6">
+                                    <h4 class="text-3xl font-bold text-white mb-2">Beleza</h4>
+                                    <span class="text-pink-400 flex items-center gap-2 text-sm font-bold uppercase tracking-wider group-hover:translate-x-2 transition-transform">Ver Cosméticos <i data-lucide="arrow-right" width="16"></i></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div onclick="setView('shop')" class="relative group cursor-pointer overflow-hidden rounded-2xl h-full col-span-1 border border-gray-800">
+                            <img src="https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-70 group-hover:opacity-100" />
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent">
+                                <div class="absolute bottom-6 left-6">
+                                    <h4 class="text-3xl font-bold text-white mb-2">Corpo & Slim</h4>
+                                    <span class="text-pink-400 flex items-center gap-2 text-sm font-bold uppercase tracking-wider group-hover:translate-x-2 transition-transform">Ver Linha Slim <i data-lucide="arrow-right" width="16"></i></span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Best Sellers -->
+            <div class="py-20 bg-neutral-950 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-96 h-96 bg-pink-600/10 rounded-full blur-[100px]"></div>
+                <div class="max-w-7xl mx-auto px-4">
+                    <h3 class="text-3xl md:text-5xl font-black text-white mb-10 flex items-center gap-4">
+                        Mais Vendidos 
+                        <div class="h-1 flex-1 bg-gradient-to-r from-pink-600 to-transparent rounded-full"></div>
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                        ${bestSellers}
+                    </div>
+                </div>
+            </div>
+
+            <!-- About Section -->
+            <div class="py-24 bg-black">
+                <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center gap-16">
+                    <div class="flex-1 relative">
+                        <div class="absolute -inset-4 bg-gradient-to-r from-pink-600 to-purple-600 rounded-2xl blur-lg opacity-40"></div>
+                        <img src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&q=80&w=800" class="relative rounded-2xl shadow-2xl border border-gray-800" />
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-4xl font-black text-white mb-6">O Universo Valda</h3>
+                        <p class="text-gray-400 text-lg leading-relaxed mb-8">
+                            A Valda Hair Shop nasce do desejo de empoderar através da beleza. Não vendemos apenas cabelo; entregamos confiança, estilo e glamour. Nossa fundadora, Valda, percorre o mundo selecionando os fios mais puros e desenvolvendo fórmulas exclusivas para o cuidado corporal.
+                        </p>
+                        <div class="grid grid-cols-2 gap-8 mb-8">
+                            <div>
+                                <h5 class="text-3xl font-black text-pink-500">10k+</h5>
+                                <p class="text-gray-500 text-sm">Clientes Felizes</p>
+                            </div>
+                            <div>
+                                <h5 class="text-3xl font-black text-purple-500">50+</h5>
+                                <p class="text-gray-500 text-sm">Países Atendidos</p>
+                            </div>
+                        </div>
+                        <button class="text-white border-b-2 border-pink-500 pb-1 hover:text-pink-500 transition-colors">Ler nossa história completa</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Newsletter -->
+            <div class="py-20 bg-gradient-to-b from-neutral-900 to-black">
+                <div class="max-w-3xl mx-auto px-4 text-center">
+                    <div class="flex justify-center mb-4">
+                        <i data-lucide="mail" width="40" class="text-pink-500"></i>
+                    </div>
+                    <h3 class="text-3xl font-bold text-white mb-4">Fique por dentro</h3>
+                    <p class="text-gray-400 mb-8">Receba ofertas exclusivas, dicas de beleza e acesso antecipado a novas coleções.</p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="email" placeholder="Seu melhor email..." class="flex-1 bg-black border border-gray-700 rounded-lg px-6 py-4 text-white focus:outline-none focus:border-pink-500" />
+                        <button class="gradient-bg text-white font-bold px-8 py-4 rounded-lg hover:brightness-110 transition-all">
+                            Inscrever-se
+                        </button>
+                    </div>
+                </div>
+            </div>
+            `;
+        };
+
+        const Shop = () => {
+            const filteredProducts = state.filter === 'all' 
+                ? state.products 
+                : state.products.filter(p => p.category === state.filter);
+
+            const categories = { all: "Todos", hair: "Cabelos", beauty: "Beleza", body: "Corpo & Slim" };
+
+            const categoryButtons = Object.keys(categories).map(cat => `
+                <button 
+                    onclick="setFilter('${cat}')"
+                    class="px-6 py-2 rounded-full text-sm font-bold uppercase tracking-wider transition-all
+                    ${state.filter === cat 
+                        ? 'bg-pink-600 text-white shadow-[0_0_15px_rgba(236,72,153,0.4)]' 
+                        : 'bg-gray-900 text-gray-400 hover:bg-gray-800'}"
+                >
+                    ${categories[cat]}
+                </button>
+            `).join('');
+
+            const productCards = filteredProducts.map(product => `
+                <div class="group bg-gray-900/50 rounded-xl overflow-hidden border border-gray-800 hover:border-pink-500/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] flex flex-col">
+                    <div class="relative h-72 overflow-hidden">
+                        <img 
+                            src="${product.image}" 
+                            alt="${product.name}" 
+                            class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700"
+                        />
+                        <div class="absolute top-4 right-4 bg-black/80 backdrop-blur px-3 py-1 rounded-full text-pink-400 font-bold border border-pink-500/30">
+                            R$ ${product.price.toFixed(2)}
+                        </div>
+                    </div>
+                    <div class="p-6 flex-1 flex flex-col">
+                        <div class="flex-1">
+                            <h3 class="text-xl font-bold text-white mb-2">${product.name}</h3>
+                            <p class="text-gray-400 text-sm mb-4 line-clamp-2">${product.description}</p>
+                        </div>
+                        <button 
+                            onclick="addToCart(${product.id})"
+                            class="w-full py-3 bg-white text-black font-bold uppercase hover:bg-pink-600 hover:text-white transition-colors rounded-lg mt-auto"
+                        >
+                            Adicionar ao Carrinho
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            return `
+            <div class="pt-28 pb-20 px-4 max-w-7xl mx-auto min-h-screen">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-12">
+                    <h2 class="text-4xl font-bold text-white mb-6 md:mb-0 border-l-4 border-pink-600 pl-4">
+                        Loja
+                    </h2>
+                    <div class="flex flex-wrap gap-2 justify-center">
+                        ${categoryButtons}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    ${productCards}
+                </div>
+            </div>
+            `;
+        };
+
+        const Courses = () => {
+            const courseList = state.courses.map(course => `
+                <div class="p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between
+                    ${course.active 
+                        ? 'bg-pink-900/20 border-pink-500/50' 
+                        : 'bg-gray-800/30 border-transparent hover:bg-gray-800'}"
+                >
+                    <div>
+                        <h5 class="text-sm font-bold ${course.active ? 'text-pink-400' : 'text-gray-300'}">
+                            ${course.title}
+                        </h5>
+                        <span class="text-xs text-gray-500">${course.duration}</span>
+                    </div>
+                    ${course.active 
+                        ? '<i data-lucide="play" width="16" class="text-pink-500"></i>' 
+                        : '<i data-lucide="lock" width="16" class="text-gray-600"></i>'}
+                </div>
+            `).join('');
+
+            return `
+            <div class="pt-28 pb-20 px-4 max-w-7xl mx-auto min-h-screen">
+                <div class="text-center mb-16">
+                    <h2 class="text-4xl md:text-6xl font-black text-white mb-4">VALDA <span class="gradient-text">ACADEMY</span></h2>
+                    <p class="text-xl text-gray-400 max-w-2xl mx-auto">Domine as técnicas de extensão</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2">
+                        <div class="aspect-video bg-gray-900 rounded-2xl border border-gray-800 flex items-center justify-center relative group overflow-hidden shadow-2xl">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60"></div>
+                            <img 
+                                src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&q=80&w=1200"
+                                class="w-full h-full object-cover opacity-50"
+                                alt="Course preview"
+                            />
+                            <button class="absolute inset-0 m-auto w-20 h-20 gradient-bg rounded-full flex items-center justify-center text-white shadow-[0_0_30px_rgba(236,72,153,0.6)] group-hover:scale-110 transition-transform">
+                                <i data-lucide="play" width="32" fill="white"></i>
+                            </button>
+                        </div>
+                        <div class="mt-8">
+                            <h3 class="text-3xl font-bold text-white mb-4">Master Class: Mega Hair Profissional</h3>
+                            <p class="text-gray-400 leading-relaxed">
+                                Descubra os segredos das extensões perfeitas. Neste curso completo você aprenderá desde a seleção do cabelo humano virgem até as técnicas de aplicação mais avançadas (Queratina, Fita Adesiva, Micro-link).
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-900/50 backdrop-blur-sm border border-gray-800 rounded-2xl p-6 h-fit">
+                        <h4 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                            <i data-lucide="video" class="text-pink-500"></i>
+                            Módulos do Curso
+                        </h4>
+                        <div class="space-y-4">
+                            ${courseList}
+                        </div>
+                        <button class="w-full mt-8 py-3 gradient-bg text-white font-bold rounded-xl hover:brightness-110 transition-colors shadow-[0_0_20px_rgba(236,72,153,0.3)]">
+                            Comprar Curso Completo
+                        </button>
+                    </div>
+                </div>
+            </div>
+            `;
+        };
+
+        const Login = () => {
+            return `
+            <div class="min-h-screen flex items-center justify-center px-4">
+                <div class="bg-gray-900 border border-gray-800 p-8 rounded-2xl w-full max-w-md shadow-2xl relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 gradient-bg"></div>
+                    <h2 class="text-2xl font-bold text-white mb-6 text-center">Acesso Restrito</h2>
+                    
+                    <form onsubmit="handleLogin(event)" class="space-y-4">
+                        <div>
+                            <label class="text-gray-400 text-sm mb-1 block">Email</label>
+                            <input 
+                                name="email"
+                                type="email" 
+                                required
+                                class="w-full bg-black border border-gray-700 rounded-lg p-3 text-white focus:border-pink-500 focus:outline-none focus:ring-1 focus:ring-pink-500"
+                            />
+                        </div>
+                        <div>
+                            <label class="text-gray-400 text-sm mb-1 block">Senha</label>
+                            <input 
+                                name="password"
+                                type="password" 
+                                required
+                                class="w-full bg-black border border-gray-700 rounded-lg p-3 text-white focus:border-pink-500 focus:outline-none focus:ring-1 focus:ring-pink-500"
+                            />
+                        </div>
+                        
+                        ${state.loginError ? `<p class="text-red-500 text-sm text-center">${state.loginError}</p>` : ''}
+                        
+                        <button type="submit" class="w-full gradient-bg hover:brightness-110 text-white font-bold py-3 rounded-lg transition-colors">
+                            Entrar
+                        </button>
+                    </form>
+                </div>
+            </div>
+            `;
+        };
+
+        const AdminPanel = () => {
+            const productsList = state.products.map(p => `
+                <div class="flex justify-between items-center bg-black/40 p-3 rounded border border-gray-800">
+                    <span class="text-gray-300 text-sm truncate w-2/3">${p.name}</span>
+                    <button onclick="deleteProduct(${p.id})" class="text-red-500 hover:bg-red-500/10 p-2 rounded">
+                        <i data-lucide="trash-2" width="16"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            const videosList = state.courses.map(c => `
+                <div class="flex items-center justify-between bg-black/40 p-4 rounded border border-gray-800">
+                    <div>
+                        <p class="text-white font-medium">${c.title}</p>
+                        <p class="text-xs text-gray-500">${c.duration}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="text-pink-500 hover:text-pink-400 text-sm font-bold">Editar</button>
+                    </div>
+                </div>
+            `).join('');
+
+            return `
+            <div class="pt-28 pb-20 px-4 max-w-7xl mx-auto min-h-screen">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl font-bold text-white border-l-4 border-pink-500 pl-4">Painel Valda</h2>
+                    <button onclick="handleLogout()" class="flex items-center gap-2 text-red-500 hover:text-red-400">
+                        <i data-lucide="log-out" width="20"></i> Sair
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Manage Products -->
+                    <div class="bg-gray-900/50 border border-gray-800 rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                            <i data-lucide="package" class="text-pink-500"></i>
+                            Novo Produto
+                        </h3>
+                        <form onsubmit="addProduct(event)" class="space-y-4 mb-8">
+                            <input name="name" placeholder="Nome do Produto" required class="w-full bg-black border border-gray-700 rounded p-3 text-white" />
+                            <div class="grid grid-cols-2 gap-4">
+                                <input name="price" type="number" placeholder="Preço" required class="bg-black border border-gray-700 rounded p-3 text-white" />
+                                <select name="category" class="bg-black border border-gray-700 rounded p-3 text-white">
+                                    <option value="hair">Cabelos</option>
+                                    <option value="beauty">Beleza</option>
+                                    <option value="body">Corpo</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full bg-pink-600/20 text-pink-400 border border-pink-500/50 hover:bg-pink-600 hover:text-white py-3 rounded font-bold transition-all">
+                                + Adicionar Produto
+                            </button>
+                        </form>
+
+                        <div class="h-64 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
+                            ${productsList}
+                        </div>
+                    </div>
+
+                    <!-- Manage Courses -->
+                    <div class="bg-gray-900/50 border border-gray-800 rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                            <i data-lucide="video" class="text-pink-500"></i>
+                            Gerenciar Vídeos
+                        </h3>
+                        <div class="space-y-4">
+                            ${videosList}
+                            <button class="w-full border-2 border-dashed border-gray-700 text-gray-500 hover:border-pink-500 hover:text-pink-500 py-4 rounded-xl flex items-center justify-center gap-2 transition-all">
+                                <i data-lucide="plus" width="20"></i> Subir Novo Vídeo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        };
+
+        const CartModal = () => {
+            const cartItems = state.cart.length === 0 
+                ? `<div class="text-center text-gray-500 mt-20">
+                    <div class="flex justify-center mb-4 opacity-50"><i data-lucide="shopping-bag" width="48"></i></div>
+                    <p>Carrinho vazio</p>
+                   </div>`
+                : state.cart.map(item => `
+                    <div class="flex gap-4 bg-black/30 p-4 rounded-xl border border-gray-800">
+                        <img src="${item.image}" alt="${item.name}" class="w-20 h-20 object-cover rounded-lg" />
+                        <div class="flex-1">
+                            <h4 class="text-white font-medium text-sm line-clamp-2">${item.name}</h4>
+                            <p class="text-pink-400 font-bold mt-1">R$ ${item.price.toFixed(2)}</p>
+                            <div class="flex justify-between items-center mt-2">
+                                <span class="text-xs text-gray-500">Qtd: ${item.qty}</span>
+                                <button onclick="removeFromCart(${item.id})" class="text-red-500 hover:text-red-400">
+                                    <i data-lucide="trash-2" width="16"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+            const total = state.cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+
+            return `
+            <div class="fixed inset-0 z-[60] ${state.isCartOpen ? 'pointer-events-auto' : 'pointer-events-none'}">
+                <div 
+                    class="absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity duration-300 ${state.isCartOpen ? 'opacity-100' : 'opacity-0'}"
+                    onclick="toggleCart()"
+                ></div>
+                <div class="absolute top-0 right-0 h-full w-full max-w-md bg-neutral-900 border-l border-gray-800 transform transition-transform duration-300 ${state.isCartOpen ? 'translate-x-0' : 'translate-x-full'}">
+                    <div class="flex flex-col h-full">
+                        <div class="flex justify-between items-center p-6 border-b border-gray-800">
+                            <h2 class="text-2xl font-bold text-white">Seu Carrinho</h2>
+                            <button onclick="toggleCart()" class="text-gray-400 hover:text-white">
+                                <i data-lucide="x" width="24"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                            ${cartItems}
+                        </div>
+
+                        <div class="p-6 bg-black border-t border-gray-800">
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-gray-400">Total</span>
+                                <span class="text-2xl font-bold text-white">R$ ${total.toFixed(2)}</span>
+                            </div>
+                            <button class="w-full gradient-bg hover:brightness-110 text-white font-bold py-4 rounded-xl uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(236,72,153,0.3)] hover:shadow-[0_0_30px_rgba(236,72,153,0.5)]">
+                                Finalizar Compra
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        };
+
+        const Footer = () => {
+            return `
+            <footer class="bg-black border-t border-gray-800 py-12 px-4 mt-auto">
+                <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                    <div class="col-span-1 md:col-span-1">
+                        <div class="text-2xl font-black text-white mb-4">VALDA <span class="text-pink-600">HAIR SHOP</span></div>
+                        <p class="text-gray-500 text-sm leading-relaxed">Redefinindo o luxo em extensões e cuidados pessoais. Qualidade sem compromissos.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-4">Links</h4>
+                        <ul class="space-y-2 text-sm text-gray-500">
+                            <li class="hover:text-pink-500 cursor-pointer" onclick="setView('shop')">Loja</li>
+                            <li class="hover:text-pink-500 cursor-pointer" onclick="setView('courses')">Cursos</li>
+                            <li class="hover:text-pink-500 cursor-pointer" onclick="setView('login')">Login</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-4">Legal</h4>
+                        <ul class="space-y-2 text-sm text-gray-500">
+                            <li class="hover:text-pink-500 cursor-pointer">Privacidade</li>
+                            <li class="hover:text-pink-500 cursor-pointer">Termos</li>
+                            <li class="hover:text-pink-500 cursor-pointer">Envios</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-4">Social</h4>
+                        <div class="flex gap-4 text-gray-500">
+                            <span class="hover:text-pink-500 cursor-pointer">Instagram</span>
+                            <span class="hover:text-pink-500 cursor-pointer">TikTok</span>
+                            <span class="hover:text-pink-500 cursor-pointer">Youtube</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="max-w-7xl mx-auto pt-8 border-t border-gray-900 text-center text-gray-600 text-sm">
+                    © 2024 Valda Hair Shop. Todos os direitos reservados.
+                </div>
+            </footer>
+            `;
+        };
+
+        // --- INICIALIZACIÓN ---
+        render();
+
+    </script>
+</body>
+</html>
